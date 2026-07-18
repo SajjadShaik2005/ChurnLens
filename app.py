@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import shap
 import streamlit as st
-from src.train import engineer_features
+from src.train import engineer_features, main as train_model
 
 ROOT = Path(__file__).parent
 MODEL_PATH = ROOT / "models/churn_pipeline.joblib"
@@ -21,8 +21,11 @@ st.markdown("""<style>
 </style><div class="hero"><h1>ChurnLens</h1><p>Customer churn intelligence for proactive retention decisions.</p></div>""", unsafe_allow_html=True)
 
 if not MODEL_PATH.exists():
-    st.error("Model not found. Run `python src/train.py` once from the project folder, then refresh this page.")
-    st.stop()
+    # Cloud deployments start from the Git repository, where generated models
+    # are excluded. Build the reproducible model once on first launch.
+    with st.spinner("Preparing the churn model for first use..."):
+        train_model()
+    st.rerun()
 
 @st.cache_resource
 def load_model(): return joblib.load(MODEL_PATH)
